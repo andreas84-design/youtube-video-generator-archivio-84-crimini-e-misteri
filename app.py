@@ -77,59 +77,75 @@ def cleanup_old_videos(s3_client, current_key):
 
 
 # -------------------------------------------------
-# Mapping SCENA → QUERY visiva (canale AI Tool Master Italia)
+# Mapping SCENA → QUERY visiva (canale Archivio 84 - True Crime)
 # -------------------------------------------------
 def pick_visual_query(context: str, keywords_text: str = "") -> str:
     """
-    Query ottimizzate per B‑roll tech:
-    laptop, coding, workflow, ufficio, schermi AI.
+    Query ottimizzate per B‑roll True Crime:
+    scene investigative, tribunali, città notturne, prove forensi, archivi.
     """
     ctx = (context or "").lower()
     kw = (keywords_text or "").lower()
 
-    base = "ai workstation, laptop, coding, workflow, office, technology, screens"
+    base = "dark city night, police investigation, crime scene, courthouse, detective work"
 
-    # Produttività / automazione / lavoro
-    if any(w in ctx for w in ["produttivit", "lavoro", "task", "automat", "workflow", "routine"]):
-        return "person at laptop automation workflow screen, modern office, productivity, ai interface"
+    # Omicidio / delitto / assassinio
+    if any(w in ctx for w in ["omicid", "uccis", "assassin", "vittima", "corpo", "sangue"]):
+        return "crime scene tape police line, dark alley night, detective flashlight, forensic investigation"
 
-    # Prompt, ChatGPT, LLM
-    if any(w in ctx for w in ["prompt", "chatgpt", "gpt", "llm", "modello linguistico"]):
-        return "close up of computer screen with chat interface, prompt highlighted, dark background, green code"
+    # Cold case / caso irrisolto / mistero
+    if any(w in ctx for w in ["irrisolt", "freddo", "mistero", "scompar", "sparit", "mai risolt"]):
+        return "old case files dusty archive, vintage newspaper clippings, cold case board with photos and strings"
 
-    # n8n, integrazioni, API
-    if any(w in ctx for w in ["n8n", "webhook", "api", "integrazione", "scenario", "flow"]):
-        return "monitor with colorful flowchart automation nodes, glowing lines connecting apps, dark tech background"
+    # Indagine / investigazione / polizia
+    if any(w in ctx for w in ["indag", "investig", "polizi", "carabinieri", "detective", "ispettor"]):
+        return "police detective examining evidence, interrogation room dim light, officers investigating crime scene"
 
-    # Fogli, Excel, dati
-    if any(w in ctx for w in ["excel", "foglio", "sheets", "google sheets", "dati", "report", "tabella"]):
-        return "person working on spreadsheet on laptop, charts and tables on screen, clean office desk"
+    # Tribunale / processo / giudice / condanna
+    if any(w in ctx for w in ["tribunal", "process", "giudic", "condanna", "sentenza", "corte", "avvocat"]):
+        return "courthouse exterior justice columns, courtroom empty dramatic lighting, judge gavel on desk"
 
-    # Setup fisico / ergonomia
-    if any(w in ctx for w in ["tastiera", "mouse", "supporto", "laptop", "webcam", "monitor"]):
-        return "minimal desk setup with laptop on stand, ergonomic keyboard and mouse, soft rgb lights, tech workspace"
+    # Prove / forensi / DNA / analisi
+    if any(w in ctx for w in ["prov", "forens", "dna", "analisi", "laboratorio", "scienza"]):
+        return "forensic lab scientist microscope, evidence bags numbered markers, DNA test tubes laboratory"
 
-    # Libri, studio, formazione
-    if any(w in ctx for w in ["libro", "studia", "formazione", "corso", "lezione", "impara"]):
-        return "open book next to laptop with ai interface, notes and highlighters on desk, cozy learning environment"
+    # Testimone / racconto / dichiarazione
+    if any(w in ctx for w in ["testimon", "raccont", "dichiaraz", "confess", "version"]):
+        return "person silhouette interrogation light, witness protection anonymous figure, confession room recording"
 
-    # Se abbiamo broll_keywords testuali tipo 'ai, intelligenza artificiale, schermi'
+    # Città / luogo / scena del crimine
+    if any(w in ctx for w in ["città", "strada", "quartiere", "zona", "luogo", "posto", "scena"]):
+        return "dark urban street night rain, abandoned building crime scene, city alley police tape flickering lights"
+
+    # Archivio / documenti / foto / dossier
+    if any(w in ctx for w in ["archivio", "document", "foto", "dossier", "fascicol", "registr"]):
+        return "old archive filing cabinets dim light, vintage crime photos spread on table, detective reviewing case files"
+
+    # Anno / epoca / passato / storia
+    if any(w in ctx for w in ["anno", "epoca", "anni", "decenni", "storia", "passato", "tempo"]):
+        return "vintage newspaper headlines, old black white crime photos, retro police car 1980s street"
+
+    # Famiglia / vittima / dolore / giustizia
+    if any(w in ctx for w in ["famiglia", "madre", "padre", "parent", "dolore", "giustizia", "verità"]):
+        return "memorial candles night vigil, family photo frame grief, justice scales courthouse dramatic"
+
+    # Se abbiamo keywords specifiche dallo Sheet
     if kw and kw != "none":
-        return f"{kw}, modern office, laptop, screens, technology"
+        return f"{kw}, crime investigation, dark atmosphere, forensic evidence, dramatic lighting"
 
-    # Fallback AI generico
+    # Fallback True Crime generico
     return base
 
 
 def fetch_clip_for_scene(scene_number: int, query: str, avg_scene_duration: float):
     """
-    🎯 Canale AI: B‑roll tech (niente wellness).
-    Priorità: schermi, laptop, uffici moderni, flussi di lavoro.
-    Filtro anti‑animali e anti‑fitness.
+    🎯 Canale True Crime: B‑roll investigativo e drammatico.
+    Priorità: scene notturne, investigazioni, tribunali, atmosfera noir.
+    Filtro anti‑content inappropriato (animali, sport, cucina, fitness).
     """
     target_duration = min(4.0, avg_scene_duration)
 
-    def is_tech_video_metadata(video_data, source):
+    def is_crime_video_metadata(video_data, source):
         banned = [
             "dog",
             "cat",
@@ -144,6 +160,11 @@ def fetch_clip_for_scene(scene_number: int, query: str, avg_scene_duration: floa
             "kitchen",
             "cooking",
             "food",
+            "wedding",
+            "party",
+            "celebration",
+            "sports",
+            "game",
         ]
         if source == "pexels":
             text = (video_data.get("description", "") + " " +
@@ -166,13 +187,13 @@ def fetch_clip_for_scene(scene_number: int, query: str, avg_scene_duration: floa
         tmp_clip.close()
         return tmp_clip.name
 
-    # --- PEXELS: query tech ---
+    # --- PEXELS: query true crime ---
     def try_pexels():
         if not PEXELS_API_KEY:
             return None
         headers = {"Authorization": PEXELS_API_KEY}
         params = {
-            "query": f"{query} laptop computer screen coding technology office",
+            "query": f"{query} dark night city investigation crime police",
             "orientation": "landscape",
             "per_page": 25,
             "page": random.randint(1, 3),
@@ -187,23 +208,23 @@ def fetch_clip_for_scene(scene_number: int, query: str, avg_scene_duration: floa
             return None
 
         videos = resp.json().get("videos", [])
-        tech_videos = [v for v in videos if is_tech_video_metadata(v, "pexels")]
+        crime_videos = [v for v in videos if is_crime_video_metadata(v, "pexels")]
 
-        print(f"🎯 Pexels: {len(videos)} totali → {len(tech_videos)} TECH OK", flush=True)
-        if tech_videos:
-            video = random.choice(tech_videos)
+        print(f"🎯 Pexels: {len(videos)} totali → {len(crime_videos)} CRIME OK", flush=True)
+        if crime_videos:
+            video = random.choice(crime_videos)
             for vf in video.get("video_files", []):
                 if vf.get("width", 0) >= 1280:
                     return download_file(vf["link"])
         return None
 
-    # --- PIXABAY: query tech ---
+    # --- PIXABAY: query true crime ---
     def try_pixabay():
         if not PIXABAY_API_KEY:
             return None
         params = {
             "key": PIXABAY_API_KEY,
-            "q": f"{query} laptop computer screen coding technology office",
+            "q": f"{query} dark night city investigation crime police",
             "per_page": 25,
             "safesearch": "true",
             "min_width": 1280,
@@ -214,7 +235,7 @@ def fetch_clip_for_scene(scene_number: int, query: str, avg_scene_duration: floa
 
         hits = resp.json().get("hits", [])
         for hit in hits:
-            if is_tech_video_metadata(hit, "pixabay"):
+            if is_crime_video_metadata(hit, "pixabay"):
                 videos = hit.get("videos", {})
                 for quality in ["large", "medium", "small"]:
                     if quality in videos and "url" in videos[quality]:
@@ -374,7 +395,7 @@ def generate():
             scene_context = (
                 " ".join(script_words[word_index: word_index + 7])
                 if word_index < len(script_words)
-                else "ai workstation laptop coding workflow"
+                else "dark city night police investigation crime"
             )
             scene_query = pick_visual_query(scene_context, sheet_keywords)
             scene_assignments.append(
