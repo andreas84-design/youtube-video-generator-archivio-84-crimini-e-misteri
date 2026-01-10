@@ -470,17 +470,24 @@ def process_video_async(job_id, data):
         public_url = f"{R2_PUBLIC_BASE_URL.rstrip('/')}/{object_key}"
         cleanup_old_videos(s3_client, object_key)
         
-        # Sheets update BULLETPROOF
+        # Sheets update BULLETPROOF v2 - riga 474
         gc = get_gspread_client()
         print(f"🔍 DEBUG gspread client: {'OK' if gc else 'FAILED'}", flush=True)
         if gc and row_number > 0:
             try:
-                sheet = gc.open_by_key(SPREADSHEET_ID).sheet1
-                sheet.update_cell(row_number, 13, public_url)      # Col M: Video_URL
-                sheet.update_cell(row_number, 2, "PRODOTTO")       # Col B: PRODOTTO (anti-loop)
-                print(f"📊 ✅ Sheet row {row_number}: M={public_url[:60]} + B=PRODOTTO (anti-loop)", flush=True)
+                print(f"🔍 Opening sheet ID: {SPREADSHEET_ID[:20]}...", flush=True)
+                workbook = gc.open_by_key(SPREADSHEET_ID)
+                sheet = workbook.sheet1
+                print(f"🔍 Sheet title: {sheet.title}", flush=True)
+                
+                row_num = int(row_number)
+                sheet.update_cell(row_num, 13, public_url)  # Col M
+                sheet.update_cell(row_num, 2, "PRODOTTO")   # Col B
+                
+                print(f"📊 ✅ Sheet row {row_num}: M={public_url[:60]}... + B=PRODOTTO", flush=True)
+                
             except Exception as e:
-                print(f"❌ Sheets fallito row {row_number}: {str(e)}", flush=True)
+                print(f"❌ Sheets errore row {row_number}: {type(e).__name__}: {str(e)}", flush=True)
         
         # Cleanup
         paths_to_cleanup = [audiopath, video_looped_path, final_video_path] + normalized_clips + [p[0] for p in scene_paths]
