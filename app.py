@@ -470,32 +470,17 @@ def process_video_async(job_id, data):
         public_url = f"{R2_PUBLIC_BASE_URL.rstrip('/')}/{object_key}"
         cleanup_old_videos(s3_client, object_key)
         
-        # Sheets update BULLETPROOF v2.0
-gc = get_gspread_client()
-print(f"🔍 DEBUG gspread client: {'OK' if gc else 'FAILED'}", flush=True)
-if gc and row_number > 0:
-    try:
-        print(f"🔍 Opening sheet: {SPREADSHEET_ID[:20]}...", flush=True)
-        workbook = gc.open_by_key(SPREADSHEET_ID)
-        sheet = workbook.sheet1  # O workbook.worksheet("Sheet1")
-        print(f"🔍 Sheet found: {sheet.title}", flush=True)
-        
-        row_num = int(row_number)
-        print(f"🔍 Updating row {row_num} Col 13+2", flush=True)
-        
-        sheet.update_cell(row_num, 13, public_url)      # Col M: Video_URL
-        sheet.update_cell(row_num, 2, "PRODOTTO")       # Col B: PRODOTTO
-        
-        print(f"📊 ✅ Sheet row {row_num}: M={public_url[:60]}... + B=PRODOTTO", flush=True)
-        
-    except gspread.SpreadsheetNotFound:
-        print("❌ SPREADSHEET_NOT_FOUND: Check SPREADSHEET_ID", flush=True)
-    except gspread.WorksheetNotFound:
-        print("❌ WORKSHEET_NOT_FOUND: Usa workbook.worksheet('NomeSheet')", flush=True)
-    except PermissionError as e:
-        print(f"❌ PERMISSION_DENIED: {e} → Editor su Service Account", flush=True)
-    except Exception as e:
-        print(f"❌ Sheets generico row {row_number}: {type(e).__name__}: {str(e)}", flush=True)
+        # Sheets update BULLETPROOF
+        gc = get_gspread_client()
+        print(f"🔍 DEBUG gspread client: {'OK' if gc else 'FAILED'}", flush=True)
+        if gc and row_number > 0:
+            try:
+                sheet = gc.open_by_key(SPREADSHEET_ID).sheet1
+                sheet.update_cell(row_number, 13, public_url)      # Col M: Video_URL
+                sheet.update_cell(row_number, 2, "PRODOTTO")       # Col B: PRODOTTO (anti-loop)
+                print(f"📊 ✅ Sheet row {row_number}: M={public_url[:60]} + B=PRODOTTO (anti-loop)", flush=True)
+            except Exception as e:
+                print(f"❌ Sheets fallito row {row_number}: {str(e)}", flush=True)
         
         # Cleanup
         paths_to_cleanup = [audiopath, video_looped_path, final_video_path] + normalized_clips + [p[0] for p in scene_paths]
